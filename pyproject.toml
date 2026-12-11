@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hyperqwen"
+version = "1.0.0"
+description = "Hardware-aware high-speed inference framework for Qwen4-35B-A3B on 12 GB VRAM / 16 GB RAM PCs"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.100",
+    "uvicorn>=0.23",
+]
+
+[project.scripts]
+hyperqwen = "hyperqwen.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hyperqwen*"]
+
+[tool.setuptools.package-data]
+hyperqwen = ["ui/*.html"]
