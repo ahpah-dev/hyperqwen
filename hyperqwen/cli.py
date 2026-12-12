@@ -300,6 +300,36 @@ def cmd_connect_cline(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_connect(args: argparse.Namespace) -> int:
+    from .connectors import connect_agent, get_integrations_status
+
+    _print_banner()
+    if args.agent == "status":
+        print(f"{'Agent':<14} | {'Protocol':<22} | {'Status':<12} | Config Path")
+        print("-" * 88)
+        for item in get_integrations_status(args.url):
+            st = "CONNECTED" if item["connected"] else ("INSTALLED" if item["installed"] else "not found")
+            print(f"{item['name']:<14} | {item['protocol']:<22} | {st:<12} | {item['config_path']}")
+        return 0
+
+    res = connect_agent(
+        args.agent,
+        base_url=args.url,
+        model_id=args.model_id,
+        context_window=args.ctx,
+    )
+    if args.agent == "all":
+        for aid, info in res["connected"].items():
+            mark = "OK" if info.get("ok") else f"ERR: {info.get('error')}"
+            print(f"  [{mark}] {aid} -> {info.get('config_path', '')}")
+    else:
+        print(f"Connected     : {args.agent}")
+        print(f"Endpoint      : {res.get('base_url', args.url)}")
+        print(f"Model         : {res.get('model', res.get('model_id', args.model_id))}")
+        print(f"Config Path   : {res.get('config_path', res.get('global_state', ''))}")
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="hyperqwen",
@@ -353,6 +383,20 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_cline.add_argument("--api-key", default="hyperqwen", help="API key string")
     p_cline.add_argument("--ctx", type=int, default=32768, help="Context window reported to Cline (default: 32768)")
     p_cline.set_defaults(func=cmd_connect_cline)
+
+    p_conn = sub.add_parser(
+        "connect",
+        help="One-click connect OpenCode, Claude Code, Pi, Qwen Code, Cline, or Atomic Chat",
+    )
+    p_conn.add_argument(
+        "agent",
+        choices=["opencode", "claude-code", "pi", "qwen-code", "cline", "atomic-chat", "all", "status"],
+        help="Target agent ('all' connects all 5 coding agents, 'status' lists status)",
+    )
+    p_conn.add_argument("--url", default="http://127.0.0.1:8080/v1", help="HyperQwen OpenAI base URL")
+    p_conn.add_argument("--model-id", default="Qwen4-35B-A3B", help="Model ID to register")
+    p_conn.add_argument("--ctx", type=int, default=32768, help="Context window (default: 32768)")
+    p_conn.set_defaults(func=cmd_connect)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

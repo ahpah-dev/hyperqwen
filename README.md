@@ -21,9 +21,14 @@
    - Enables built-in **MTP-4 + ngram-mod** speculative decoding (`blk.40` pinned on GPU, `--spec-draft-n-ubatch 64`, 65,536-token restricted draft head), `q4_0` KV/indexer caches, Blackwell `sm_120` **PDL**, **CUDA Graph Opt**, and **Layer-Major MoE Prefill**.
 3. **PLE N-Gram & Hot-Expert Pre-Warmers** (`hyperqwen/ple_prewarmer.py`, `hyperqwen/engine.py`): Uses Qwen4's exact 64-bit XOR-multiply n-gram hash to pre-warm hot Shard 2 NVMe pages into Windows File Cache and seeds the GPU MoE cache in ~2 seconds so even prompt #1 runs hot.
 4. **OpenAI-Compatible Server + Studio Web UI** (`hyperqwen/server.py`, `hyperqwen/ui/index.html`): Full SSE streaming `/v1/chat/completions`, `/v1/models`, live tok/s & VRAM/MoE telemetry HUD, reasoning effort controls, profile hot-switcher (`turbo`, `balanced`, `long`, `nomtp`, `vision`), and 1-click benchmark runner.
-5. **1-Command Client Connectors**:
-   - `hyperqwen connect-cline` — connects **Cline** (CLI, Desktop App, and VS Code extension)
-   - `hyperqwen connect-atomic` — connects **Atomic Chat** (Desktop UI + Core)
+5. **One-Click Connectors (Web UI + CLI)**:
+   - Open **HyperQwen Studio → 1-Click Connectors** (or run `.\hyperqwen.bat connect <agent|all>`) to wire up:
+     - **OpenCode** (`~/.config/opencode/opencode.json`)
+     - **Claude Code** (`~/.claude/settings.json` via HyperQwen's native Anthropic `/v1/messages` gateway)
+     - **Pi** (`~/.pi/agent/models.json` & `settings.json`)
+     - **Qwen Code** (`~/.qwen/settings.json`)
+     - **Cline** (`~/.cline/data/settings/providers.json` & `globalState.json`)
+     - **Atomic Chat** (Desktop UI + Core)
 
 ## Quick Start
 
@@ -47,9 +52,15 @@ Double-click **`Launch_HyperQwen.bat`** to start the server and open **HyperQwen
 # Live 3-workload benchmark
 .\hyperqwen.bat bench
 
-# Connect Cline coding agent or Atomic Chat
-.\hyperqwen.bat connect-cline
-.\hyperqwen.bat connect-atomic
+# One-click connect coding agents (or check status)
+.\hyperqwen.bat connect status
+.\hyperqwen.bat connect all          # OpenCode, Claude Code, Pi, Qwen Code & Cline
+.\hyperqwen.bat connect opencode
+.\hyperqwen.bat connect claude-code
+.\hyperqwen.bat connect pi
+.\hyperqwen.bat connect qwen-code
+.\hyperqwen.bat connect cline
+.\hyperqwen.bat connect atomic-chat
 ```
 
 ### 3. Connect Any OpenAI-Compatible Client

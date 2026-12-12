@@ -3,418 +3,570 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HyperQwen Studio — Qwen4 35B A3B Turbo Engine</title>
+  <title>HyperQwen Studio — Qwen4-35B-A3B High-Speed Engine</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --panel: #121722;
-      --panel-2: #182030;
-      --border: #253046;
-      --text: #e6edf7;
-      --muted: #8b9bb4;
-      --accent: #38bdf8;
-      --accent-2: #a855f7;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #07090f;
+      --bg-elev: rgba(16, 21, 33, 0.78);
+      --bg-card: rgba(21, 28, 44, 0.72);
+      --bg-card-hover: rgba(29, 39, 60, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #eef2ff;
+      --muted: #8b9bb8;
+      --dim: #5e6d88;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --radius: 14px;
+      --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: var(--bg);
+      background:
+        radial-gradient(900px 520px at 14% -8%, rgba(56, 189, 248, 0.11), transparent 60%),
+        radial-gradient(760px 460px at 92% 6%, rgba(167, 139, 250, 0.10), transparent 60%),
+        var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      font-family: var(--sans);
       height: 100vh;
       display: grid;
-      grid-template-columns: 330px 1fr;
+      grid-template-columns: 318px 1fr;
       overflow: hidden;
+      -webkit-font-smoothing: antialiased;
     }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.2); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.35); }
+
+    /* Sidebar */
     aside {
-      background: var(--panel);
+      background: rgba(10, 14, 23, 0.86);
+      backdrop-filter: blur(18px);
       border-right: 1px solid var(--border);
-      padding: 18px;
+      padding: 18px 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       overflow-y: auto;
     }
     .brand {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 2px 2px 6px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .logo-mark {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 14px; color: #fff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
     }
     .brand h1 {
-      font-size: 19px;
-      font-weight: 700;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      letter-spacing: -0.02em;
-    }
-    .pill {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-    }
-    .pill.ok { color: var(--green); border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.1); }
-    .pill.busy { color: var(--amber); border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); }
-    .card {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px;
-    }
-    .card-title {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .speed-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .metric {
-      background: rgba(11,14,20,0.55);
-      border: 1px solid rgba(37,48,70,0.7);
-      border-radius: 9px;
-      padding: 9px 10px;
-    }
-    .metric .val {
-      font-size: 21px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--accent);
-    }
-    .metric .val.green { color: var(--green); }
-    .metric .lbl {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .bar-wrap { margin-top: 8px; }
-    .bar-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      margin-bottom: 4px;
-    }
-    .bar {
-      height: 7px;
-      background: #0d111a;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-    .bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      width: 0%;
-      transition: width 0.35s ease;
-    }
-    .bar-fill.green { background: linear-gradient(90deg, #10b981, #22c55e); }
-    .kv-list { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
-    .kv-item { display: flex; justify-content: space-between; gap: 8px; }
-    .kv-item span:first-child { color: var(--muted); }
-    .kv-item span:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; margin-top: 8px; }
-    label:first-child { margin-top: 0; }
-    select, input[type="range"] {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 12.5px;
-    }
-    .btn {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      font-weight: 600;
-      font-size: 12.5px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .btn:hover { border-color: var(--accent); background: #1c2638; }
-    .btn.primary {
-      background: linear-gradient(135deg, #0284c7, #7c3aed);
-      border-color: transparent;
+      font-size: 17px; font-weight: 700; letter-spacing: -0.025em;
       color: #fff;
     }
-    .btn.primary:hover { filter: brightness(1.1); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .brand sub {
+      display: block; font-size: 10.5px; color: var(--muted); font-weight: 500;
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+      padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-card);
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+    .status-badge.ok { color: var(--emerald); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.08); }
+    .status-badge.ok .status-dot { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
 
-    main {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-    }
-    header {
-      padding: 13px 22px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(18,23,34,0.85);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .header-meta { font-size: 12.5px; color: var(--muted); display: flex; gap: 16px; align-items: center; }
-    .header-meta strong { color: var(--text); }
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 22px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .msg {
-      max-width: 880px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 14px 17px;
-      border-radius: 13px;
-      line-height: 1.58;
-      font-size: 14.5px;
+    .card {
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      white-space: pre-wrap;
+      border-radius: var(--radius);
+      padding: 13px 14px;
+    }
+    .card-hd {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px;
+    }
+    .hero-speed {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    }
+    .hero-num {
+      font-size: 32px; font-weight: 800; letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+    .hero-unit { font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+    .mult-pill {
+      font-size: 11px; font-weight: 700; color: var(--emerald);
+      background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.28);
+      padding: 3px 8px; border-radius: 999px; font-family: var(--mono);
+    }
+    #sparkline { width: 100%; height: 34px; margin-top: 8px; display: block; }
+    .mini-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
+    }
+    .mini-stat {
+      background: rgba(7, 9, 15, 0.55); border: 1px solid rgba(148,163,184,0.1);
+      border-radius: 9px; padding: 7px 8px;
+    }
+    .mini-stat .v { font-size: 14px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+    .mini-stat .l { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .meter { margin-top: 9px; }
+    .meter:first-of-type { margin-top: 0; }
+    .meter-row { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+    .meter-row span:first-child { color: var(--muted); }
+    .meter-row span:last-child { font-family: var(--mono); font-size: 11px; }
+    .track { height: 6px; border-radius: 99px; background: rgba(7,9,15,0.85); overflow: hidden; border: 1px solid rgba(148,163,184,0.1); }
+    .fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.35s ease; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+    .fill.emerald { background: linear-gradient(90deg, #10b981, #34d399); }
+
+    .kv-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; font-size: 11.5px; }
+    .kv { display: flex; justify-content: space-between; }
+    .kv span:first-child { color: var(--muted); }
+    .kv span:last-child { font-family: var(--mono); color: var(--text); }
+
+    .seg {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: rgba(7,9,15,0.7); padding: 3px; border-radius: 9px; border: 1px solid var(--border);
+    }
+    .seg button {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 11.5px; font-weight: 600; padding: 6px 4px; border-radius: 6px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .seg button.active {
+      background: rgba(56,189,248,0.18); color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(56,189,248,0.4);
+    }
+    label.field-lbl {
+      display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted);
+      margin: 10px 0 5px;
+    }
+    label.field-lbl:first-child { margin-top: 0; }
+    select, input[type="range"] {
+      width: 100%; background: rgba(7,9,15,0.8); color: var(--text);
+      border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-size: 12px;
+      outline: none;
+    }
+    select:focus { border-color: var(--border-strong); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); color: var(--text);
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.16s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: rgba(56,189,248,0.1); }
+    .btn.primary {
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.24);
+    }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn.success {
+      background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.35); color: var(--emerald);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.full { width: 100%; }
+
+    /* Main Workspace */
+    main { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    header {
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 14, 23, 0.72);
+      backdrop-filter: blur(16px);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .nav-tabs {
+      display: inline-flex; gap: 4px;
+      background: rgba(7,9,15,0.72); padding: 4px; border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .nav-tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(167,139,250,0.2));
+      color: #fff; box-shadow: inset 0 0 0 1px rgba(56,189,248,0.35);
+    }
+    .nav-pill {
+      font-size: 10px; font-family: var(--mono); padding: 1px 6px; border-radius: 99px;
+      background: rgba(52,211,153,0.16); color: var(--emerald);
+    }
+    .hdr-right { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); }
+    .hdr-right strong { color: var(--text); font-weight: 600; }
+
+    .view { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .view.active { display: flex; }
+
+    /* Chat View */
+    #messages {
+      flex: 1; overflow-y: auto; padding: 24px 28px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .empty-hero {
+      max-width: 720px; margin: 42px auto 0; text-align: center;
+    }
+    .empty-hero h2 {
+      font-size: 26px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px;
+      background: linear-gradient(90deg, #fff, #93c5fd, #c4b5fd);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .empty-hero p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .starter-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 22px;
+    }
+    .starter {
+      text-align: left; padding: 13px 15px; border-radius: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; transition: all 0.16s;
+    }
+    .starter:hover { border-color: var(--border-strong); background: var(--bg-card-hover); transform: translateY(-1px); }
+    .starter b { display: block; font-size: 13px; margin-bottom: 3px; }
+    .starter span { font-size: 12px; color: var(--muted); }
+
+    .msg {
+      max-width: 860px; width: 100%; margin: 0 auto;
+      padding: 15px 18px; border-radius: 14px;
+      line-height: 1.62; font-size: 14.5px;
+      border: 1px solid var(--border);
       word-break: break-word;
     }
     .msg.user {
-      background: #172336;
-      border-color: #274066;
+      background: linear-gradient(135deg, rgba(14,165,233,0.14), rgba(124,58,237,0.12));
+      border-color: rgba(56,189,248,0.28);
     }
-    .msg.assistant {
-      background: var(--panel);
+    .msg.assistant { background: var(--bg-elev); }
+    .msg-hd {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; color: var(--muted); margin-bottom: 8px; font-weight: 600;
     }
-    .msg-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
-    .msg-stats {
-      font-family: ui-monospace, Consolas, monospace;
-      color: var(--green);
-      font-size: 11.5px;
-    }
+    .msg-stats { font-family: var(--mono); color: var(--emerald); font-size: 11px; }
+    .msg-body { white-space: pre-wrap; }
     details.think {
-      background: rgba(168,85,247,0.08);
-      border: 1px solid rgba(168,85,247,0.28);
-      border-radius: 9px;
-      padding: 8px 11px;
-      margin-bottom: 10px;
-      font-size: 13px;
-      color: #cbb5e8;
+      background: rgba(167,139,250,0.07); border: 1px solid rgba(167,139,250,0.24);
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 11px;
+      font-size: 12.8px; color: #d8c8f7;
     }
-    details.think summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: #d8b4fe;
-      user-select: none;
+    details.think summary { cursor: pointer; font-weight: 600; color: var(--violet); user-select: none; }
+    .code-wrap {
+      position: relative; margin: 10px 0; border-radius: 10px;
+      background: #05070c; border: 1px solid var(--border); overflow: hidden;
     }
-    .msg pre {
-      background: #090c12;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px;
-      overflow-x: auto;
-      margin: 8px 0;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 13px;
+    .code-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 11px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+      font-size: 11px; color: var(--muted); font-family: var(--mono);
     }
-    .msg code {
-      font-family: ui-monospace, Consolas, monospace;
-      background: rgba(255,255,255,0.07);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 13px;
+    .copy-code {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      font-size: 10.5px; padding: 2px 8px; border-radius: 6px; cursor: pointer;
     }
-    .msg pre code { background: none; padding: 0; }
+    .copy-code:hover { color: #fff; border-color: var(--cyan); }
+    .code-wrap pre { padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12.8px; line-height: 1.5; }
+    .msg code.inline {
+      font-family: var(--mono); background: rgba(148,163,184,0.14);
+      padding: 1px 6px; border-radius: 5px; font-size: 12.8px; color: #bae6fd;
+    }
+
     .composer {
-      padding: 14px 22px 18px;
+      padding: 14px 24px 18px;
       border-top: 1px solid var(--border);
-      background: var(--panel);
+      background: rgba(10, 14, 23, 0.85);
+      backdrop-filter: blur(14px);
     }
-    .composer-inner {
-      max-width: 880px;
-      margin: 0 auto;
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
+    .composer-box {
+      max-width: 860px; margin: 0 auto;
+      display: flex; gap: 10px; align-items: flex-end;
+      background: rgba(7, 9, 15, 0.85);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 8px 10px; transition: border-color 0.15s;
     }
+    .composer-box:focus-within { border-color: var(--border-strong); box-shadow: 0 0 0 3px rgba(56,189,248,0.1); }
     textarea {
-      flex: 1;
-      resize: none;
-      min-height: 52px;
-      max-height: 200px;
-      padding: 12px 14px;
-      border-radius: 12px;
+      flex: 1; resize: none; min-height: 40px; max-height: 180px;
+      padding: 6px 8px; border: none; background: transparent;
+      color: var(--text); font-size: 14px; font-family: var(--sans);
+      line-height: 1.45; outline: none;
+    }
+
+    /* Integrations View */
+    .scroll-page {
+      flex: 1; overflow-y: auto; padding: 28px 32px;
+    }
+    .page-inner { max-width: 960px; margin: 0 auto; }
+    .page-hero {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      margin-bottom: 22px; flex-wrap: wrap;
+    }
+    .page-hero h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; }
+    .page-hero p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+    .agent-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;
+    }
+    .agent-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: all 0.18s;
+    }
+    .agent-card:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
+    .agent-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .agent-name { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .agent-cat {
+      font-size: 10.5px; color: var(--muted); font-family: var(--mono);
+      background: rgba(255,255,255,0.04); padding: 2px 7px; border-radius: 6px;
       border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14.5px;
-      font-family: inherit;
-      line-height: 1.45;
-      outline: none;
     }
-    textarea:focus { border-color: var(--accent); }
-    .send-btn {
-      width: auto;
-      padding: 13px 22px;
-      height: 52px;
-      border-radius: 12px;
+    .conn-badge {
+      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted);
     }
+    .conn-badge.connected { color: var(--emerald); border-color: rgba(52,211,153,0.35); background: rgba(52,211,153,0.1); }
+    .conn-badge.installed { color: var(--cyan); border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.1); }
+    .agent-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; flex: 1; }
+    .agent-path {
+      font-family: var(--mono); font-size: 10.5px; color: var(--dim);
+      background: rgba(7,9,15,0.65); padding: 6px 8px; border-radius: 7px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      border: 1px solid rgba(148,163,184,0.08);
+    }
+    .endpoint-box {
+      margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .ep-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+    }
+    .ep-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+    .ep-val { font-family: var(--mono); font-size: 12.5px; color: var(--cyan); word-break: break-all; }
+
+    /* Benchmark View */
     .bench-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-      margin-top: 10px;
+      width: 100%; border-collapse: collapse; margin-top: 16px;
+      background: var(--bg-card); border-radius: var(--radius); overflow: hidden;
+      border: 1px solid var(--border);
     }
     .bench-table th, .bench-table td {
-      padding: 7px 9px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      font-family: ui-monospace, Consolas, monospace;
+      padding: 12px 15px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px;
     }
-    .bench-table th { color: var(--muted); font-family: inherit; }
+    .bench-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; }
+    .bench-table td.mono { font-family: var(--mono); }
+    .toast {
+      position: fixed; bottom: 20px; right: 24px; z-index: 999;
+      background: #111827; color: #fff; border: 1px solid var(--border-strong);
+      padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
   <aside>
     <div class="brand">
-      <h1>HyperQwen</h1>
-      <span id="status-pill" class="pill busy">Connecting</span>
+      <div class="brand-left">
+        <div class="logo-mark">HQ</div>
+        <div>
+          <h1>HyperQwen</h1>
+          <sub>Qwen4-35B-A3B Engine</sub>
+        </div>
+      </div>
+      <span id="status-pill" class="status-badge"><span class="status-dot"></span><span id="status-txt">INIT</span></span>
     </div>
 
     <div class="card">
-      <div class="card-title">
-        <span>Live Performance</span>
-        <span id="speedup-badge" style="color:var(--green);font-weight:700;">—</span>
+      <div class="card-hd">
+        <span>Decode Speed</span>
+        <span id="speedup-badge" class="mult-pill">—</span>
       </div>
-      <div class="speed-grid">
-        <div class="metric">
-          <div id="m-gen" class="val green">0.0</div>
-          <div class="lbl">Decode tok/s</div>
-        </div>
-        <div class="metric">
-          <div id="m-pp" class="val">0.0</div>
-          <div class="lbl">Prefill tok/s</div>
-        </div>
-        <div class="metric">
-          <div id="m-peak" class="val" style="font-size:17px;">0.0</div>
-          <div class="lbl">Peak tok/s</div>
-        </div>
-        <div class="metric">
-          <div id="m-mtp" class="val" style="font-size:17px;color:var(--accent-2);">—</div>
-          <div class="lbl">MTP tok/step</div>
-        </div>
+      <div class="hero-speed">
+        <div><span id="m-gen" class="hero-num">0.0</span><span class="hero-unit">tok/s</span></div>
+      </div>
+      <svg id="sparkline" viewBox="0 0 260 34" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="sg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#34d399"/>
+          </linearGradient>
+        </defs>
+        <polyline id="spark-path" fill="none" stroke="url(#sg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,30 260,30" />
+      </svg>
+      <div class="mini-grid">
+        <div class="mini-stat"><div id="m-pp" class="v">—</div><div class="l">Prefill t/s</div></div>
+        <div class="mini-stat"><div id="m-peak" class="v">—</div><div class="l">Peak t/s</div></div>
+        <div class="mini-stat"><div id="m-mtp" class="v" style="color:var(--violet);">—</div><div class="l">MTP len</div></div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">
+      <div class="card-hd">
         <span id="gpu-name">RTX 5070</span>
-        <span id="gpu-temp">—°C</span>
+        <span id="gpu-temp" style="font-family:var(--mono);">—°C</span>
       </div>
-      <div class="bar-wrap">
-        <div class="bar-row">
-          <span>VRAM</span>
-          <span id="vram-txt">—</span>
-        </div>
-        <div class="bar"><div id="vram-bar" class="bar-fill"></div></div>
+      <div class="meter">
+        <div class="meter-row"><span>VRAM</span><span id="vram-txt">—</span></div>
+        <div class="track"><div id="vram-bar" class="fill"></div></div>
       </div>
-      <div class="bar-wrap">
-        <div class="bar-row">
-          <span>MoE GPU Cache Coverage</span>
-          <span id="cache-txt">—</span>
-        </div>
-        <div class="bar"><div id="cache-bar" class="bar-fill green"></div></div>
+      <div class="meter">
+        <div class="meter-row"><span>MoE GPU Cache</span><span id="cache-txt">—</span></div>
+        <div class="track"><div id="cache-bar" class="fill emerald"></div></div>
       </div>
-      <div class="kv-list" style="margin-top:10px;">
-        <div class="kv-item"><span>Static GPU Layers</span><span id="k-static">—</span></div>
-        <div class="kv-item"><span>On-Device Lookup</span><span id="k-dev">—</span></div>
-        <div class="kv-item"><span>Graph Splits (TG)</span><span id="k-splits">—</span></div>
-        <div class="kv-item"><span>Host RAM Free</span><span id="k-ram">—</span></div>
-        <div class="kv-item"><span>Power / Util</span><span id="k-pwr">—</span></div>
+      <div class="kv-grid">
+        <div class="kv"><span>Static VRAM</span><span id="k-static">—</span></div>
+        <div class="kv"><span>CUDA Lookup</span><span id="k-dev">—</span></div>
+        <div class="kv"><span>Graph Splits</span><span id="k-splits">—</span></div>
+        <div class="kv"><span>Host RAM Free</span><span id="k-ram">—</span></div>
+        <div class="kv"><span>Power / Util</span><span id="k-pwr">—</span></div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title"><span>Engine Controls</span></div>
-      <label for="profile-select">Execution Profile</label>
-      <select id="profile-select">
-        <option value="turbo">Turbo (16K, MTP-4, Max Speed)</option>
-        <option value="balanced">Balanced (32K, MTP-4)</option>
-        <option value="long">Long Context (65K, MTP-4)</option>
-        <option value="nomtp">No-MTP (Max MoE Cache)</option>
-        <option value="vision">Vision (+mmproj on CPU)</option>
-      </select>
-      <button id="apply-profile" class="btn" style="margin-top:8px;">Apply &amp; Reload Profile</button>
-
-      <label for="think-select">Thinking / Reasoning Mode</label>
-      <select id="think-select">
-        <option value="off" selected>Off (Instant Fast Answers)</option>
-        <option value="low">Low Reasoning</option>
-        <option value="high">High Reasoning</option>
-      </select>
-
-      <label for="temp-range">Temperature: <span id="temp-val">0.7</span></label>
-      <input id="temp-range" type="range" min="0" max="1.5" step="0.05" value="0.7" />
-
-      <div class="btn-row">
-        <button id="bench-btn" class="btn primary">Run Benchmark</button>
-        <button id="clear-btn" class="btn">Clear Chat</button>
+      <div class="card-hd"><span>Runtime Controls</span></div>
+      <label class="field-lbl"><span>Reasoning Mode</span></label>
+      <div class="seg" id="think-seg">
+        <button data-val="off" class="active">Off</button>
+        <button data-val="low">Low</button>
+        <button data-val="high">High</button>
       </div>
-    </div>
 
-    <div class="card" style="font-size:11.5px;color:var(--muted);">
-      <div class="card-title"><span>OpenAI API Endpoint</span></div>
-      <code id="api-url" style="color:var(--accent);word-break:break-all;"></code>
-      <div style="margin-top:6px;">Drop into Open WebUI, Cursor, Continue, or Python <code>openai</code> SDK.</div>
+      <label class="field-lbl" for="profile-select"><span>Execution Profile</span></label>
+      <select id="profile-select">
+        <option value="turbo">Turbo · 16K · MTP-4 (Max Speed)</option>
+        <option value="balanced">Balanced · 32K · MTP-4 (Coding)</option>
+        <option value="long">Long Context · 65K · MTP-4</option>
+        <option value="nomtp">No-MTP · Max MoE Cache</option>
+        <option value="vision">Vision · +mmproj CPU</option>
+      </select>
+      <button id="apply-profile" class="btn full" style="margin-top:8px;">Reload Profile</button>
+
+      <label class="field-lbl" for="temp-range"><span>Temperature</span><span id="temp-val" style="font-family:var(--mono);">0.70</span></label>
+      <input id="temp-range" type="range" min="0" max="1.5" step="0.05" value="0.7" />
     </div>
   </aside>
 
   <main>
     <header>
-      <div class="header-meta">
-        <span>Model: <strong id="h-model">Qwen4-35B-A3B Abliterated</strong></span>
-        <span>Context: <strong id="h-ctx">16,384</strong></span>
-        <span>Baseline (Unsloth): <strong>14.7 tok/s</strong></span>
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="chat">Chat</button>
+        <button class="nav-tab" data-tab="integrations">
+          1-Click Connectors <span id="conn-count" class="nav-pill">0/6</span>
+        </button>
+        <button class="nav-tab" data-tab="benchmark">Benchmark</button>
       </div>
-      <button id="stop-btn" class="btn" style="width:auto;padding:6px 13px;display:none;border-color:var(--red);color:var(--red);">Stop</button>
+      <div class="hdr-right">
+        <span>Model: <strong id="h-model">Qwen4-35B-A3B</strong></span>
+        <span>Ctx: <strong id="h-ctx">16,384</strong></span>
+        <button id="clear-btn" class="btn" style="padding:5px 11px;">New Chat</button>
+        <button id="stop-btn" class="btn" style="padding:5px 11px;display:none;border-color:var(--rose);color:var(--rose);">Stop</button>
+      </div>
     </header>
 
-    <div id="messages">
-      <div class="msg assistant">
-        <div class="msg-head"><span>HyperQwen Ready</span><span class="msg-stats">Zero-Disk Hybrid MoE Cache + Pinned MTP-4 + Blackwell PDL</span></div>
-        Ask anything — your unmodified <b>Qwen4-35B-A3B Uncensored</b> model is loaded directly from your Unsloth Desktop cache with on-device CUDA MoE lookup and built-in Multi-Token Prediction. Click <b>Run Benchmark</b> on the left to verify live speedups against Unsloth Desktop's 14.7 tok/s baseline.
+    <!-- CHAT VIEW -->
+    <section id="view-chat" class="view active">
+      <div id="messages">
+        <div id="empty-hero" class="empty-hero">
+          <h2>Qwen4-35B-A3B at 115–165 tok/s</h2>
+          <p>Zero-disk hybrid GPU MoE cache, pinned <code>blk.40</code> MTP-4 speculative decoding, and Blackwell PDL — running directly from your Unsloth cache.</p>
+          <div class="starter-grid">
+            <button class="starter" data-prompt="Write a clean, thread-safe Python LRU cache with TTL expiration and O(1) get/put.">
+              <b>Python Systems Code</b>
+              <span>Thread-safe O(1) LRU cache with TTL</span>
+            </button>
+            <button class="starter" data-prompt="Explain how MoE expert cache coverage causes a working-set phase transition on 12GB GPUs.">
+              <b>MoE GPU Architecture</b>
+              <span>Why 66% GPU cache beats 46% by 8x</span>
+            </button>
+            <button class="starter" data-prompt="Refactor a slow nested SQL query into an indexed CTE with window functions and explain the query plan.">
+              <b>SQL Performance Tuning</b>
+              <span>Window functions &amp; execution plan</span>
+            </button>
+            <button class="starter" data-prompt="Write a concise Rust async TCP echo server using tokio with graceful Ctrl+C shutdown.">
+              <b>Async Rust / Tokio</b>
+              <span>Clean echo server with graceful shutdown</span>
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="composer">
-      <div class="composer-inner">
-        <textarea id="input" rows="2" placeholder="Message Qwen4-35B-A3B Uncensored... (Enter to send, Shift+Enter for newline)"></textarea>
-        <button id="send-btn" class="btn primary send-btn">Send</button>
+      <div class="composer">
+        <div class="composer-box">
+          <textarea id="input" rows="1" placeholder="Message Qwen4-35B-A3B Uncensored... (Enter to send, Shift+Enter for newline)"></textarea>
+          <button id="send-btn" class="btn primary" style="height:40px;padding:0 18px;">Send</button>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- INTEGRATIONS VIEW -->
+    <section id="view-integrations" class="view">
+      <div class="scroll-page">
+        <div class="page-inner">
+          <div class="page-hero">
+            <div>
+              <h2>One-Click Agent Connectors</h2>
+              <p>Wire your coding agents &amp; chat apps straight to HyperQwen. Every connector automatically creates a <code>.bak-before-hyperqwen</code> backup first.</p>
+            </div>
+            <button id="connect-all-btn" class="btn primary">Connect All Coding Agents</button>
+          </div>
+
+          <div id="agent-grid" class="agent-grid"></div>
+
+          <div class="endpoint-box">
+            <div class="ep-card">
+              <div class="card-hd" style="margin-bottom:4px;"><span>OpenAI-Compatible Endpoint</span><span>OpenCode · Pi · Qwen · Cline</span></div>
+              <div class="ep-row">
+                <span id="ep-openai" class="ep-val">http://127.0.0.1:8080/v1</span>
+                <button class="btn" style="padding:5px 10px;" onclick="copyText(document.getElementById('ep-openai').textContent)">Copy</button>
+              </div>
+            </div>
+            <div class="ep-card">
+              <div class="card-hd" style="margin-bottom:4px;"><span>Anthropic Messages Endpoint</span><span>Claude Code Native</span></div>
+              <div class="ep-row">
+                <span id="ep-anthropic" class="ep-val">http://127.0.0.1:8080</span>
+                <button class="btn" style="padding:5px 10px;" onclick="copyText(document.getElementById('ep-anthropic').textContent)">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARK VIEW -->
+    <section id="view-benchmark" class="view">
+      <div class="scroll-page">
+        <div class="page-inner">
+          <div class="page-hero">
+            <div>
+              <h2>Live Speedup Benchmark</h2>
+              <p>Runs Technical Prose, 1.4K-token Long Prefill, and Python Code Generation directly against your Unsloth Desktop baseline (14.7 tok/s decode · 6.5 tok/s prefill).</p>
+            </div>
+            <button id="bench-btn" class="btn primary">Run 3-Stage Benchmark</button>
+          </div>
+          <div id="bench-out">
+            <div class="card" style="color:var(--muted);font-size:13.5px;">
+              Click <b>Run 3-Stage Benchmark</b> above to measure live prefill &amp; decode speeds on your active execution profile.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     const messagesEl = document.getElementById('messages');
@@ -423,31 +575,99 @@
     const stopBtn = document.getElementById('stop-btn');
     const tempRange = document.getElementById('temp-range');
     const tempVal = document.getElementById('temp-val');
-    const apiUrlEl = document.getElementById('api-url');
-    apiUrlEl.textContent = `${location.origin}/v1`;
+    const epOpenAi = document.getElementById('ep-openai');
+    const epAnthropic = document.getElementById('ep-anthropic');
+    epOpenAi.textContent = `${location.origin}/v1`;
+    epAnthropic.textContent = location.origin;
 
     let history = [];
     let abortCtrl = null;
+    let thinkMode = 'off';
+    let speedSamples = [0, 0, 0, 0, 0, 0, 0, 0];
 
-    tempRange.oninput = () => tempVal.textContent = tempRange.value;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Copied to clipboard'));
+    }
+
+    // Tabs
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'integrations') refreshIntegrations();
+      };
+    });
+
+    // Thinking segmented control
+    document.querySelectorAll('#think-seg button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#think-seg button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        thinkMode = btn.dataset.val;
+      };
+    });
+
+    tempRange.oninput = () => tempVal.textContent = Number(tempRange.value).toFixed(2);
+
+    // Starter prompt chips
+    document.querySelectorAll('.starter').forEach(btn => {
+      btn.onclick = () => {
+        inputEl.value = btn.dataset.prompt;
+        sendMessage();
+      };
+    });
 
     function escHtml(s) {
       return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
 
     function renderMarkdown(text) {
-      // Minimal safe code-block & inline formatting
-      let html = escHtml(text);
-      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code}</code></pre>`);
-      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-      html = html.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-      return html;
+      const parts = text.split(/(```[\s\S]*?```)/g);
+      return parts.map(part => {
+        if (part.startsWith('```') && part.endsWith('```')) {
+          const inner = part.slice(3, -3);
+          const nl = inner.indexOf('\n');
+          const lang = nl > -1 ? inner.slice(0, nl).trim() || 'code' : 'code';
+          const code = nl > -1 ? inner.slice(nl + 1) : inner;
+          const id = 'c_' + Math.random().toString(36).slice(2, 9);
+          return `<div class="code-wrap"><div class="code-bar"><span>${escHtml(lang)}</span><button class="copy-code" onclick="copyText(document.getElementById('${id}').textContent)">Copy</button></div><pre><code id="${id}">${escHtml(code)}</code></pre></div>`;
+        }
+        let html = escHtml(part);
+        html = html.replace(/`([^`]+)`/g, '<code class="inline">$1</code>');
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+        return html;
+      }).join('');
+    }
+
+    function pushSpark(val) {
+      if (!val || val <= 0) return;
+      speedSamples.push(val);
+      if (speedSamples.length > 20) speedSamples.shift();
+      const max = Math.max(120, ...speedSamples);
+      const pts = speedSamples.map((v, i) => {
+        const x = (i / Math.max(speedSamples.length - 1, 1)) * 260;
+        const y = 32 - (v / max) * 28;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      document.getElementById('spark-path').setAttribute('points', pts);
     }
 
     function appendMessage(role, initialHtml = '', statsText = '') {
+      const hero = document.getElementById('empty-hero');
+      if (hero) hero.remove();
       const div = document.createElement('div');
       div.className = `msg ${role}`;
-      div.innerHTML = `<div class="msg-head"><span>${role === 'user' ? 'You' : 'Qwen4-35B-A3B'}</span><span class="msg-stats">${statsText}</span></div><div class="msg-body">${initialHtml}</div>`;
+      div.innerHTML = `<div class="msg-hd"><span>${role === 'user' ? 'You' : 'Qwen4-35B-A3B'}</span><span class="msg-stats">${statsText}</span></div><div class="msg-body">${initialHtml}</div>`;
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
@@ -458,16 +678,14 @@
         const res = await fetch('/api/telemetry');
         const t = await res.json();
         const pill = document.getElementById('status-pill');
-        pill.textContent = t.state.toUpperCase();
-        pill.className = 'pill ' + (t.state === 'ready' ? 'ok' : 'busy');
+        document.getElementById('status-txt').textContent = t.state.toUpperCase();
+        pill.className = 'status-badge ' + (t.state === 'ready' ? 'ok' : '');
 
-        if (t.model) {
-          document.getElementById('h-model').textContent = `${t.model.name} (${t.model.size_gib} GiB)`;
-        }
+        if (t.model) document.getElementById('h-model').textContent = t.model.name;
         if (t.plan) {
           document.getElementById('h-ctx').textContent = Number(t.plan.ctx_size).toLocaleString();
           document.getElementById('profile-select').value = t.plan.profile;
-          document.getElementById('k-static').textContent = `${t.plan.static_gpu_moe_layers}/${t.model.layers} + ${t.plan.use_mtp ? 'MTP' : 'no MTP'}`;
+          document.getElementById('k-static').textContent = `${t.plan.static_gpu_moe_layers}/${t.model.layers}L${t.plan.use_mtp ? ' + MTP' : ''}`;
           document.getElementById('cache-txt').textContent = `${t.plan.moe_cache_mib} MiB (${t.plan.cache_coverage_pct}%)`;
           document.getElementById('cache-bar').style.width = `${Math.min(100, t.plan.cache_coverage_pct)}%`;
         }
@@ -477,23 +695,92 @@
           const pct = Math.round((t.gpu.vram_used_mib / t.gpu.vram_total_mib) * 100);
           document.getElementById('vram-txt').textContent = `${t.gpu.vram_used_mib} / ${t.gpu.vram_total_mib} MiB`;
           document.getElementById('vram-bar').style.width = `${pct}%`;
-          document.getElementById('k-pwr').textContent = `${Math.round(t.gpu.power_w)}W / ${t.gpu.util_gpu_pct}%`;
+          document.getElementById('k-pwr').textContent = `${Math.round(t.gpu.power_w)}W · ${t.gpu.util_gpu_pct}%`;
         }
-        if (t.ram) {
-          document.getElementById('k-ram').textContent = `${t.ram.avail_mib} / ${t.ram.total_mib} MiB`;
-        }
+        if (t.ram) document.getElementById('k-ram').textContent = `${t.ram.avail_mib} MiB`;
         if (t.performance) {
           const p = t.performance;
-          document.getElementById('m-gen').textContent = p.last_gen_tps ? p.last_gen_tps.toFixed(1) : '—';
+          document.getElementById('m-gen').textContent = p.last_gen_tps ? p.last_gen_tps.toFixed(1) : '0.0';
           document.getElementById('m-pp').textContent = p.last_prompt_tps ? p.last_prompt_tps.toFixed(0) : '—';
           document.getElementById('m-peak').textContent = p.peak_gen_tps ? p.peak_gen_tps.toFixed(1) : '—';
-          document.getElementById('m-mtp').textContent = p.mtp_mean_len ? `${p.mtp_mean_len.toFixed(2)}x` : (t.plan?.use_mtp ? 'Ready' : 'Off');
-          document.getElementById('speedup-badge').textContent = p.speedup_vs_unsloth_decode ? `${p.speedup_vs_unsloth_decode}x vs Unsloth` : 'Ready';
-          document.getElementById('k-dev').textContent = p.device_lookup_layers ? `${p.device_lookup_layers}L CUDA` : 'Static';
+          document.getElementById('m-mtp').textContent = p.mtp_mean_len ? `${p.mtp_mean_len.toFixed(2)}x` : (t.plan?.use_mtp ? 'MTP-4' : 'Off');
+          document.getElementById('speedup-badge').textContent = p.speedup_vs_unsloth_decode ? `${p.speedup_vs_unsloth_decode}x` : 'READY';
+          document.getElementById('k-dev').textContent = p.device_lookup_layers ? `${p.device_lookup_layers}L GPU` : 'Static';
           document.getElementById('k-splits').textContent = p.tg_graph_splits ? `${p.tg_graph_splits} (was 32)` : '—';
+          if (p.last_gen_tps > 0 && p.last_gen_tps !== speedSamples[speedSamples.length - 1]) pushSpark(p.last_gen_tps);
         }
       } catch (e) {}
     }
+
+    async function refreshIntegrations() {
+      try {
+        const res = await fetch('/api/integrations');
+        const data = await res.json();
+        const items = data.integrations || [];
+        const connectedCount = items.filter(x => x.connected).length;
+        document.getElementById('conn-count').textContent = `${connectedCount}/${items.length}`;
+
+        const grid = document.getElementById('agent-grid');
+        grid.innerHTML = items.map(item => {
+          const badgeCls = item.connected ? 'connected' : (item.installed ? 'installed' : '');
+          const badgeTxt = item.connected ? 'CONNECTED' : (item.installed ? 'DETECTED' : 'AVAILABLE');
+          const btnCls = item.connected ? 'btn success full' : 'btn primary full';
+          const btnTxt = item.connected ? 'Re-sync Connection' : `Connect ${item.name}`;
+          return `
+            <div class="agent-card">
+              <div class="agent-top">
+                <div>
+                  <div class="agent-name">${escHtml(item.name)}</div>
+                  <div style="margin-top:4px;display:flex;gap:6px;">
+                    <span class="agent-cat">${escHtml(item.category)}</span>
+                    <span class="agent-cat">${escHtml(item.protocol)}</span>
+                  </div>
+                </div>
+                <span class="conn-badge ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <div class="agent-desc">${escHtml(item.description)}</div>
+              <div class="agent-path" title="${escHtml(item.config_path)}">${escHtml(item.config_path)}</div>
+              <button class="${btnCls}" onclick="connectOne('${item.id}', this)">${btnTxt}</button>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function connectOne(id, btn) {
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+      try {
+        const res = await fetch(`/api/connect/${id}`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Connection failed');
+        showToast(`Connected ${id} to HyperQwen!`);
+        await refreshIntegrations();
+      } catch (e) {
+        showToast(`Error: ${e.message}`);
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    document.getElementById('connect-all-btn').onclick = async () => {
+      const btn = document.getElementById('connect-all-btn');
+      btn.disabled = true;
+      btn.textContent = 'Connecting All...';
+      try {
+        const res = await fetch('/api/connect/all', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed');
+        showToast('Connected OpenCode, Claude Code, Pi, Qwen Code & Cline!');
+        await refreshIntegrations();
+      } catch (e) {
+        showToast(`Error: ${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Connect All Coding Agents';
+      }
+    };
 
     async function sendMessage() {
       const text = inputEl.value.trim();
@@ -508,9 +795,8 @@
 
       abortCtrl = new AbortController();
       sendBtn.disabled = true;
-      stopBtn.style.display = 'inline-block';
+      stopBtn.style.display = 'inline-flex';
 
-      const thinkMode = document.getElementById('think-select').value;
       const t0 = performance.now();
       let content = '';
       let reasoning = '';
@@ -550,17 +836,11 @@
             if (obj.timings) finalTimings = obj.timings;
             const delta = obj.choices?.[0]?.delta;
             if (!delta) continue;
-            if (delta.reasoning_content) {
-              reasoning += delta.reasoning_content;
-              tokenCount++;
-            }
-            if (delta.content) {
-              content += delta.content;
-              tokenCount++;
-            }
+            if (delta.reasoning_content) { reasoning += delta.reasoning_content; tokenCount++; }
+            if (delta.content) { content += delta.content; tokenCount++; }
             let html = '';
             if (reasoning) {
-              html += `<details class="think" ${content ? '' : 'open'}><summary>Thinking Process</summary><div style="margin-top:6px;">${escHtml(reasoning)}</div></details>`;
+              html += `<details class="think" ${content ? '' : 'open'}><summary>Thinking Trace</summary><div style="margin-top:6px;">${escHtml(reasoning)}</div></details>`;
             }
             html += renderMarkdown(content);
             bodyEl.innerHTML = html;
@@ -573,12 +853,13 @@
           const tg = (finalTimings.predicted_per_second || 0).toFixed(1);
           const pp = (finalTimings.prompt_per_second || 0).toFixed(0);
           const mult = ((finalTimings.predicted_per_second || 0) / 14.7).toFixed(1);
-          statsEl.textContent = `${tg} tok/s decode (${mult}x) · ${pp} tok/s prefill`;
+          statsEl.textContent = `${tg} tok/s (${mult}x vs Unsloth) · ${pp} t/s prefill`;
+          pushSpark(Number(tg));
         }
         history.push({ role: 'assistant', content });
       } catch (err) {
         if (err.name !== 'AbortError') {
-          bodyEl.innerHTML += `<div style="color:var(--red);margin-top:8px;">Error: ${escHtml(String(err))}</div>`;
+          bodyEl.innerHTML += `<div style="color:var(--rose);margin-top:8px;">Error: ${escHtml(String(err))}</div>`;
         }
       } finally {
         abortCtrl = null;
@@ -591,10 +872,7 @@
     sendBtn.onclick = sendMessage;
     stopBtn.onclick = () => abortCtrl && abortCtrl.abort();
     inputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
     document.getElementById('clear-btn').onclick = () => {
       history = [];
@@ -608,46 +886,63 @@
       btn.disabled = true;
       btn.textContent = `Reloading (${prof})...`;
       try {
-        await fetch('/api/profile', {
+        const res = await fetch('/api/profile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ profile: prof }),
         });
-        appendMessage('assistant', `Switched execution profile to <b>${escHtml(prof)}</b> and pre-warmed GPU MoE cache.`);
+        if (!res.ok) throw new Error('Reload failed');
+        showToast(`Switched to ${prof} profile!`);
+      } catch (e) {
+        showToast(`Error: ${e.message}`);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Apply & Reload Profile';
+        btn.textContent = 'Reload Profile';
         refreshTelemetry();
       }
     };
 
     document.getElementById('bench-btn').onclick = async () => {
       const btn = document.getElementById('bench-btn');
+      const out = document.getElementById('bench-out');
       btn.disabled = true;
       btn.textContent = 'Benchmarking...';
-      const box = appendMessage('assistant', 'Running 3-stage live benchmark (Prose, 1.4K Long Prefill, Python Code)...');
+      out.innerHTML = '<div class="card" style="color:var(--cyan);">Running 3 live workloads (Technical Prose, 1.4K Long Prefill, Python Code)...</div>';
       try {
         const res = await fetch('/api/benchmark', { method: 'POST' });
         const data = await res.json();
-        let rows = data.results.map(r =>
-          `<tr><td>${escHtml(r.label)}</td><td>${r.prefill_tps} t/s (${r.speedup_prefill}x)</td><td style="color:var(--green);font-weight:700;">${r.decode_tps} t/s (${r.speedup_decode}x)</td><td>${r.wall_s}s</td></tr>`
-        ).join('');
-        box.querySelector('.msg-body').innerHTML = `
-          <b>Live HyperQwen Benchmark vs Unsloth Desktop Baseline (6.5 t/s prefill · 14.7 t/s decode)</b>
+        const rows = data.results.map(r => `
+          <tr>
+            <td><b>${escHtml(r.label)}</b></td>
+            <td class="mono">${r.prefill_tps} t/s <span style="color:var(--cyan);">(${r.speedup_prefill}x)</span></td>
+            <td class="mono" style="color:var(--emerald);font-weight:700;">${r.decode_tps} t/s (${r.speedup_decode}x)</td>
+            <td class="mono">${r.wall_s}s</td>
+          </tr>
+        `).join('');
+        out.innerHTML = `
           <table class="bench-table">
             <thead><tr><th>Workload</th><th>Prefill</th><th>Decode</th><th>Wall</th></tr></thead>
-            <tbody>${rows}</tbody>
+            <tbody>
+              ${rows}
+              <tr style="color:var(--muted);">
+                <td>Unsloth Desktop Baseline</td>
+                <td class="mono">6.5 t/s (1.0x)</td>
+                <td class="mono">14.7 t/s (1.0x, dips to 4.8)</td>
+                <td class="mono">—</td>
+              </tr>
+            </tbody>
           </table>`;
       } catch (e) {
-        box.querySelector('.msg-body').textContent = 'Benchmark failed: ' + e;
+        out.innerHTML = `<div class="card" style="color:var(--rose);">Benchmark failed: ${escHtml(String(e))}</div>`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Run Benchmark';
+        btn.textContent = 'Run 3-Stage Benchmark';
         refreshTelemetry();
       }
     };
 
     refreshTelemetry();
+    refreshIntegrations();
     setInterval(refreshTelemetry, 2500);
   </script>
 </body>

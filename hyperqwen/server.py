@@ -20,6 +20,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
+from .connectors import CONNECTORS, connect_agent, get_integrations_status
 from .engine import HyperQwenEngine
 from .planner import PROFILES, UNSLOTH_BASELINE, ProfileName
 
@@ -189,6 +190,71 @@ def create_app(engine: HyperQwenEngine) -> FastAPI:
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", errors="replace")
             raise HTTPException(status_code=e.code, detail=detail)
+
+    @app.post("/v1/messages")
+    async def anthropic_messages(request: Request):
+        """Native Anthropic Messages API proxy for Claude Code."""
+        if not engine.is_running():
+            raise HTTPException(status_code=503, detail=f"Engine not ready (state={engine.telemetry.state})")
+        body = await request.json()
+        req_model = str(body.get("model") or "")
+        if req_model.lower().endswith("-fast"):
+            body["model"] = engine.inspection.name
+            body["thinking"] = {"type": "disabled"}
+        else:
+            body["model"] = engine.inspection.name
+
+        if body.get("stream", False):
+            return StreamingResponse(
+                _proxy_stream("/v1/messages", body),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+        try:
+            return JSONResponse(_proxy_json("/v1/messages", body))
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="replace")
+            raise HTTPException(status_code=e.code, detail=detail)
+
+    @app.post("/v1/messages/count_tokens")
+    async def anthropic_count_tokens(request: Request):
+        if not engine.is_running():
+            raise HTTPException(status_code=503, detail=f"Engine not ready (state={engine.telemetry.state})")
+        body = await request.json()
+        body["model"] = engine.inspection.name
+        try:
+            return JSONResponse(_proxy_json("/v1/messages/count_tokens", body))
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="replace")
+            raise HTTPException(status_code=e.code, detail=detail)
+
+    @app.get("/api/integrations")
+    def list_integrations(request: Request):
+        base_url = str(request.base_url).rstrip("/") + "/v1"
+        return JSONResponse({"base_url": base_url, "integrations": get_integrations_status(base_url)})
+
+    @app.post("/api/connect/{agent_id}")
+    def api_connect_agent(agent_id: str, request: Request):
+        base_url = str(request.base_url).rstrip("/") + "/v1"
+        ctx = engine.plan.ctx_size if engine.plan else 32768
+        if agent_id != "all" and agent_id not in CONNECTORS:
+            raise HTTPException(status_code=404, detail=f"Unknown integration '{agent_id}'")
+        try:
+            res = connect_agent(
+                agent_id,
+                base_url=base_url,
+                model_id=engine.inspection.name,
+                context_window=max(ctx, 32768),
+            )
+            return JSONResponse(
+                {
+                    "status": "ok",
+                    "result": res,
+                    "integrations": get_integrations_status(base_url),
+                }
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
     @app.post("/api/profile")
     async def switch_profile(request: Request):
